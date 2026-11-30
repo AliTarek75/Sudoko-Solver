@@ -50,8 +50,7 @@ def make_domains(grid):
             domains[(r, c)] = set(range(1, 10))
         else:
             domains[(r, c)] = {grid[r][c]}
-            for xk in NEIGHBOURS[(r, c)]:
-                queue.append((xk, (r, c)))
+            queue.extend(ARCS[(r, c)])
 
     return domains, queue
 

@@ -26,7 +26,8 @@ def ac3(domains, queue):
             if len(domains[xi]) == 0:
                 return False
 
-            queue.extend(ARCS[xi])
+            if len(domains[xi]) == 1:
+                queue.extend(ARCS[xi])
 
     return True
 
@@ -126,8 +127,6 @@ def generate_grid():
 
     clues = 81
     for r, c in random.sample(ALL_CELLS, 81):
-        if clues == 17:
-            break
 
         old_value = grid[r][c]
         unique = True   # the puzzle was unique before this removal so any other solution must put a different number in this cell
