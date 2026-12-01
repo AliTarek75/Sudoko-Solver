@@ -6,28 +6,33 @@ from game import Game, ALL_CELLS, NEIGHBOURS, ARCS, make_domains, copy_domains
 MRV = True  # Minimum Remaining Values heuristic for variable selection
 LCV = True  # Least Constraining Value heuristic for value ordering
 
-def revise(domains, xi, xj):
+def revise(domains, xi, xj, trace=None):
     removed = False
 
     # if xj has more than one value, then the arc (xi, xj) will not decrease any domain
     # since no one value in xi domain can equal two or more values in xj domain at the same time
     if len(domains[xj]) == 1:
         one_value = list(domains[xj])[0]
-        
+
         if one_value in domains[xi]:
             domains[xi].remove(one_value)
             removed = True
 
+            if trace is not None:
+                trace.append(("prune", xi, one_value))
+
     return removed
 
 
-def ac3(domains, queue):
+def ac3(domains, queue, trace=None):
     while queue:
         xi, xj = queue.popleft()
 
-        if revise(domains, xi, xj):
+        if revise(domains, xi, xj, trace):
             # constraint propagation failed on this path (no solution)
             if len(domains[xi]) == 0:
+                if trace is not None:
+                    trace.append(("wipeout", xi, None))
                 return False
 
             # the arcs are only useful if the the domain narrows down to a single value
@@ -46,7 +51,7 @@ def select_unassigned_variable(domains):
             if len(domains[cell]) > 1:
                 return cell
         return None
-   
+
     # MRV picks the unassigned cell (domain size > 1) with the fewest remaining valid choices
     best_cell = None
     best_size = 10
@@ -69,7 +74,7 @@ def order_domain_values(domains, cell, randomize=False):
 
     if not LCV:
         return sorted(domains[cell])
-    
+
     # LCV ranks values based on how few choices they eliminate in neighbor domains
     values = []
     for value in domains[cell]:
@@ -86,7 +91,7 @@ def order_domain_values(domains, cell, randomize=False):
     return [value for _, value in values]
 
 
-def backtrack(domains, randomize=False):
+def backtrack(domains, randomize=False, trace=None):
     cell = select_unassigned_variable(domains)
 
     # base case all cells assigned
@@ -94,6 +99,9 @@ def backtrack(domains, randomize=False):
         return domains
 
     for value in order_domain_values(domains, cell, randomize):
+        if trace is not None:
+            trace.append(("assign", cell, value))
+
         new_domains = copy_domains(domains)
         new_domains[cell] = {value}
 
@@ -101,23 +109,29 @@ def backtrack(domains, randomize=False):
         # so the AC-3 queue starts with only the arcs pointing to the assigned cell
         queue = deque(ARCS[cell])
 
-        if ac3(new_domains, queue): 
-            result = backtrack(new_domains, randomize)
+        if ac3(new_domains, queue, trace):
+            result = backtrack(new_domains, randomize, trace)
 
             if result is not None:
                 return result
 
+        if trace is not None:
+            trace.append(("backtrack", cell, value))
+
     return None
 
 
-def solve(grid, randomize=False):
+def solve(grid, randomize=False, trace=None):
     domains, queue = make_domains(grid)
 
     # initial AC-3 propagation on fixed givens before backtracking
-    if not ac3(domains, queue):
+    if not ac3(domains, queue, trace):
         return None
 
-    result = backtrack(domains, randomize)
+    if trace is not None:
+        trace.append(("ac3_done", None, None))
+
+    result = backtrack(domains, randomize, trace)
     if result is None:
         return None
 
