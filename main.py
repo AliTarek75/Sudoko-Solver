@@ -1,9 +1,9 @@
 """Sudoku Lab - tkinter front end.
 
 All puzzle logic lives in game.py and algorithms.py:
-  * Game              -> board state, duplicate checks, place / remove numbers
-  * algorithms.solve  -> AC-3 + backtracking (pass trace=[] to record every step)
-  * algorithms.generate_grid -> new puzzles
+- Game              -> board state, duplicate checks, place / remove numbers
+- algorithms.solve  -> AC-3 + backtracking (pass trace=[] to record every step)
+- algorithms.generate_grid -> new puzzles
 This file only draws things and replays the trace that algorithms.solve produced.
 """
 import threading
@@ -44,7 +44,7 @@ EVENT_FG = {
     "ac3_done": "#2f5fd0",
 }
 
-SPEED_LEVELS = [("1", 2), ("2", 16), ("3", 128), ("4", 1024), ("5", 4096)]
+SPEED_LEVELS = [("Slow", 4), ("Medium", 64), ("Fast", 1024)]
 
 
 # ---------------------------------------------------------------- small helpers
@@ -223,7 +223,7 @@ class SudokuApp(tk.Tk):
         self.replay = None
         self.playing = False
         self.accum = 0.0
-        self.speed_level = 2
+        self.speed_level = 1
         self.show_domains = True
         self.run_info = None
         self._scrubbing = False
@@ -1156,9 +1156,6 @@ class SudokuApp(tk.Tk):
             if cell in self.bad:
                 fill = C["bad"]
             cv.create_rectangle(x0, y0, x1, y1, fill=fill, outline="")
-
-            if cell in guess_cells:
-                cv.create_rectangle(x0 + 2, y0 + 2, x1 - 2, y1 - 2, outline=C["green"], width=2)
 
             if self.mode == "solver":
                 if self.replay is None:
